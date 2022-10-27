@@ -10,14 +10,9 @@ defmodule Explorer.Counters.ContractsCounter do
   alias Explorer.Chain
   alias Explorer.Counters.Helper
 
-  @cache_name :contracts_counter
+  @table :contracts_counter
 
-  @all "all"
-  @verified "verified"
-  @new_all "new"
-  @new_verified "new_verified"
-
-  @keys [@all, @verified, @new_all, @new_verified]
+  @cache_key "all"
 
   # It is undesirable to automatically start the consolidation in all environments.
   # Consider the test environment: if the consolidation initiates but does not
@@ -45,7 +40,7 @@ defmodule Explorer.Counters.ContractsCounter do
   end
 
   def create_table do
-    Helper.create_cache_table(@cache_name)
+    Helper.create_cache_table(@table)
   end
 
   defp schedule_next_consolidation do
@@ -56,7 +51,7 @@ defmodule Explorer.Counters.ContractsCounter do
   Inserts new items into the `:ets` table.
   """
   def insert_counter({key, info}) do
-    :ets.insert(@cache_name, {key, info})
+    :ets.insert(@table, {key, info})
   end
 
   @impl true
@@ -83,25 +78,17 @@ defmodule Explorer.Counters.ContractsCounter do
   @doc """
   Fetches the info for a specific item from the `:ets` table.
   """
-  def fetch(key) when key in @keys do
-    Helper.fetch_from_cache(key, @cache_name)
+  def fetch do
+    Helper.fetch_from_cache(@cache_key, @table)
   end
-
-  def fetch(_), do: 0
 
   @doc """
   Consolidates the info by populating the `:ets` table with the current database information.
   """
   def consolidate do
     all_counter = Chain.count_contracts()
-    new_all_counter = Chain.count_new_contracts()
-    verified_counter = Chain.count_verified_contracts()
-    new_verified_counter = Chain.count_new_verified_contracts()
 
-    insert_counter({@all, all_counter})
-    insert_counter({@new_all, new_all_counter})
-    insert_counter({@verified, verified_counter})
-    insert_counter({@new_verified, new_verified_counter})
+    insert_counter({@cache_key, all_counter})
   end
 
   @doc """
