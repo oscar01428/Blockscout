@@ -6,10 +6,9 @@ defmodule Indexer.Fetcher.Realtime.TokenInstance do
   use Indexer.Fetcher, restart: :permanent
   use Spandex.Decorators
 
-  require Logger
+  import Indexer.Fetcher.TokenInstance
 
   alias Explorer.Chain
-  alias Explorer.Token.InstanceMetadataRetriever
   alias Indexer.BufferedTask
 
   @behaviour BufferedTask
@@ -42,43 +41,11 @@ defmodule Indexer.Fetcher.Realtime.TokenInstance do
 
   @impl BufferedTask
   def run([%{contract_address_hash: hash, token_id: token_id}], _json_rpc_named_arguments) do
-    fetch_instance(hash, token_id)
+    if not Chain.token_instance_exists?(token_id, hash) do
+      fetch_instance(hash, token_id, false)
+    end
 
     :ok
-  end
-
-  defp fetch_instance(token_contract_address_hash, token_id) do
-    case InstanceMetadataRetriever.fetch_metadata(to_string(token_contract_address_hash), Decimal.to_integer(token_id)) do
-      {:ok, %{metadata: metadata}} ->
-        params = %{
-          token_id: token_id,
-          token_contract_address_hash: token_contract_address_hash,
-          metadata: metadata,
-          error: nil
-        }
-
-        {:ok, _result} = Chain.upsert_token_instance(params)
-
-      {:ok, %{error: error}} ->
-        params = %{
-          token_id: token_id,
-          token_contract_address_hash: token_contract_address_hash,
-          error: error
-        }
-
-        {:ok, _result} = Chain.upsert_token_instance(params)
-
-      result ->
-        Logger.debug(
-          [
-            "failed to fetch token instance metadata for #{inspect({to_string(token_contract_address_hash), Decimal.to_integer(token_id)})}: ",
-            inspect(result)
-          ],
-          fetcher: :token_instances
-        )
-
-        :ok
-    end
   end
 
   @doc """
@@ -114,10 +81,10 @@ defmodule Indexer.Fetcher.Realtime.TokenInstance do
 
   defp defaults do
     [
-      flush_interval: :timer.seconds(3),
+      flush_interval: 100,
       max_concurrency: Application.get_env(:indexer, __MODULE__)[:concurrency] || @default_max_concurrency,
-      max_batch_size: Application.get_env(:indexer, __MODULE__)[:batch_size] || @default_max_batch_size,
-      poll: true,
+      max_batch_size: @default_max_batch_size,
+      poll: false,
       task_supervisor: __MODULE__.TaskSupervisor
     ]
   end
