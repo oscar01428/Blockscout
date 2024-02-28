@@ -1,4 +1,4 @@
-name: Release additional
+name: Release for Ethereum
 
 on:
   release:
