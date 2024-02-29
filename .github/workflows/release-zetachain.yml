@@ -22,7 +22,7 @@ jobs:
           docker-username: ${{ secrets.DOCKER_USERNAME }}
           docker-password: ${{ secrets.DOCKER_PASSWORD }}
 
-      - name: Build and push Docker image for Ethereum
+      - name: Build and push Docker image for Zetachain
         uses: docker/build-push-action@v5
         with:
           context: .
